@@ -52,6 +52,46 @@ st.html("""<style>
 .st-key-baixar button p{font-size:17px}
 </style>""")
 
+# O Streamlit não traduz os textos internos dos seus componentes (envio de arquivo, lista suspensa).
+# Este script troca, na tela, os que aparecem em inglês pelos equivalentes em português.
+st.html(r"""<script>
+(() => {
+  if (window.__traduzido) return;
+  window.__traduzido = true;
+  const T = {
+    "Upload": "Escolher arquivo", "Browse files": "Procurar arquivos",
+    "Drag and drop file here": "Arraste o arquivo aqui", "Select all": "Selecionar todas",
+    "No results": "Sem resultados", "Skip to main content": "Ir para o conteúdo principal",
+    "Press Enter to apply": "Enter para aplicar", "Press Ctrl+Enter to apply": "Ctrl+Enter para aplicar",
+    "Remove": "Remover", "Running...": "Executando...", "Clear all": "Limpar tudo", "Clear value": "Limpar", "Close": "Fechar",
+  };
+  const limite = /^(?:Limit )?(\d+)\s?MB per file$/;  // o ' • PFX, P12' vem em outro nó
+  const trocar = (t) => {
+    const k = t.trim();
+    if (T[k]) return t.replace(k, T[k]);
+    const m = k.match(limite);
+    return m ? t.replace(k, `Até ${m[1]} MB por arquivo`) : t;
+  };
+  const passar = (raiz) => {
+    const it = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    for (let n = it.nextNode(); n; n = it.nextNode()) {
+      if (/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) continue;
+      const novo = trocar(n.nodeValue);
+      if (novo !== n.nodeValue) n.nodeValue = novo;
+    }
+    if (raiz.querySelectorAll) raiz.querySelectorAll("[aria-label],[title],[placeholder]").forEach((e) => {
+      for (const a of ["aria-label", "title", "placeholder"]) {
+        const v = e.getAttribute(a);
+        if (v && T[v.trim()]) e.setAttribute(a, T[v.trim()]);
+      }
+    });
+  };
+  new MutationObserver(() => passar(document.body))
+    .observe(document.body, {childList: true, subtree: true, characterData: true});
+  passar(document.body);
+})();
+</script>""", unsafe_allow_javascript=True)
+
 
 def ordenar_empresas(empresas):
     """Ordem alfabética pela razão social (sem acento/caixa); sem razão vão para o fim, por CNPJ."""
