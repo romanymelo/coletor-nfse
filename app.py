@@ -52,6 +52,46 @@ st.html("""<style>
 .st-key-baixar button p{font-size:17px}
 </style>""")
 
+# O Streamlit não traduz os textos internos dos seus componentes (envio de arquivo, lista suspensa).
+# Este script troca, na tela, os que aparecem em inglês pelos equivalentes em português.
+st.html(r"""<script>
+(() => {
+  if (window.__traduzido) return;
+  window.__traduzido = true;
+  const T = {
+    "Upload": "Escolher arquivo", "Browse files": "Procurar arquivos",
+    "Drag and drop file here": "Arraste o arquivo aqui", "Select all": "Selecionar todas",
+    "No results": "Sem resultados", "Skip to main content": "Ir para o conteúdo principal",
+    "Press Enter to apply": "Enter para aplicar", "Press Ctrl+Enter to apply": "Ctrl+Enter para aplicar",
+    "Remove": "Remover", "Running...": "Executando...", "Clear all": "Limpar tudo", "Clear value": "Limpar", "Close": "Fechar",
+  };
+  const limite = /^(?:Limit )?(\d+)\s?MB per file$/;  // o ' • PFX, P12' vem em outro nó
+  const trocar = (t) => {
+    const k = t.trim();
+    if (T[k]) return t.replace(k, T[k]);
+    const m = k.match(limite);
+    return m ? t.replace(k, `Até ${m[1]} MB por arquivo`) : t;
+  };
+  const passar = (raiz) => {
+    const it = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    for (let n = it.nextNode(); n; n = it.nextNode()) {
+      if (/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) continue;
+      const novo = trocar(n.nodeValue);
+      if (novo !== n.nodeValue) n.nodeValue = novo;
+    }
+    if (raiz.querySelectorAll) raiz.querySelectorAll("[aria-label],[title],[placeholder]").forEach((e) => {
+      for (const a of ["aria-label", "title", "placeholder"]) {
+        const v = e.getAttribute(a);
+        if (v && T[v.trim()]) e.setAttribute(a, T[v.trim()]);
+      }
+    });
+  };
+  new MutationObserver(() => passar(document.body))
+    .observe(document.body, {childList: true, subtree: true, characterData: true});
+  passar(document.body);
+})();
+</script>""", unsafe_allow_javascript=True)
+
 
 def ordenar_empresas(empresas):
     """Ordem alfabética pela razão social (sem acento/caixa); sem razão vão para o fim, por CNPJ."""
@@ -256,6 +296,8 @@ if ini > fim:
     problemas.append("O mês inicial é maior que o mês final.")
 if not base.strip():
     problemas.append("Informe a pasta de saída.")
+elif not Path(base.strip()).is_absolute():  # relativa cairia numa pasta temporária do .exe
+    problemas.append("Informe o caminho completo da pasta de saída (ex.: C:\\Clientes\\NFSe).")
 if not papeis:
     problemas.append("Escolha emitidas, recebidas ou as duas.")
 sem_formato = not formatos  # "Baixar só o relatório" não precisa de formato
@@ -281,11 +323,22 @@ def preparar_painel(cnpjs, primeira_vez=False):
     return progresso
 
 
+def cliente_adn():
+    """Cria o cliente do ADN; certificado com cadeia vencida etc. vira mensagem, não traceback."""
+    try:
+        return AdnClient(cert)
+    except Exception as exc:
+        st.session_state["rodando"] = False
+        st.error(f"Não foi possível usar o certificado ({type(exc).__name__}). Confira o arquivo, "
+                 "a senha e a validade.", icon=":material/error:")
+        st.stop()
+
+
 def rodar(cnpjs, xml, pdf, so_relatorio=False):
     salvar_config({"pasta_base": base})
     progresso = preparar_painel(cnpjs, any(cache.ult_nsu(c) == 0 for c in cnpjs))
     meses = meses_entre(ini, fim)
-    res = executar_lote(AdnClient(cert), cache, cnpjs, meses, Path(base),
+    res = executar_lote(cliente_adn(), cache, cnpjs, meses, Path(base),
                         xml, pdf, set(papeis), progresso, so_relatorio)
     st.session_state.resultados = res
     st.session_state.params = dict(meses=meses, base=base, papeis=set(papeis))
@@ -339,7 +392,7 @@ if modo == "pendentes":
         p = st.session_state.params
         cadastradas = {c for c, _ in empresas}
         pend = [r.cnpj for r in res if r.falhas_pdf and r.cnpj in cadastradas]
-        novos = executar_lote(AdnClient(cert), cache, pend, p["meses"], Path(p["base"]), False,
+        novos = executar_lote(cliente_adn(), cache, pend, p["meses"], Path(p["base"]), False,
                               True, p["papeis"], preparar_painel(pend))
         por = {r.cnpj: r for r in novos}
         for r in res:

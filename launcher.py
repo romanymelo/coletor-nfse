@@ -26,7 +26,30 @@ def porta_livre() -> int:
         return s.getsockname()[1]
 
 
+def avisar_falha(detalhe: str):
+    """Sem console (--windowed), grava o erro em dados\\erro.log e mostra uma caixa de aviso."""
+    try:
+        pasta = Path(os.environ["NFSE_DADOS"])
+        pasta.mkdir(parents=True, exist_ok=True)
+        (pasta / "erro.log").write_text(detalhe, encoding="utf-8")
+    except OSError:
+        pass
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(
+            0, "A tela do Coletor NFS-e não iniciou.\nO detalhe foi gravado em dados\\erro.log.",
+            "Coletor NFS-e", 0x10)
+
+
 def subir_streamlit(porta: int):
+    try:
+        _subir_streamlit(porta)
+    except Exception:
+        import traceback
+        avisar_falha(traceback.format_exc())
+
+
+def _subir_streamlit(porta: int):
     from streamlit import config as st_config
     from streamlit.web import bootstrap
 
@@ -52,13 +75,16 @@ def esperar_porta(porta: int, limite: float = 60) -> bool:
 
 def main():
     os.environ.setdefault("NFSE_DADOS", str(PASTA_EXE / "dados"))
+    (Path(os.environ["NFSE_DADOS"]) / "erro.log").unlink(missing_ok=True)  # só vale o da última abertura
     os.chdir(PASTA_APP)  # o Streamlit lê o tema de .streamlit/config.toml na pasta atual
     import webview
 
     porta = porta_livre()
     threading.Thread(target=subir_streamlit, args=(porta,), daemon=True).start()
     if not esperar_porta(porta):
-        sys.exit("A tela não iniciou.")
+        if not (Path(os.environ["NFSE_DADOS"]) / "erro.log").exists():
+            avisar_falha("A tela não respondeu em 60 segundos.")
+        sys.exit(1)
     janela = webview.create_window("Coletor NFS-e", f"http://127.0.0.1:{porta}",
                                    width=1280, height=900, min_size=(1000, 700),
                                    maximized=True)
