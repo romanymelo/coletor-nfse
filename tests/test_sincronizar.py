@@ -108,3 +108,34 @@ def test_cnpj_nao_cadastrado_persiste_nsu(tmp_path):
     c = Cache(tmp_path / "c3.sqlite")
     assert sincronizar(ClienteFalso(_docs(60)), c, CNPJ) == 60
     assert c.ult_nsu(CNPJ) == 60
+
+
+def test_mesma_nota_com_mesmo_nsu_em_duas_empresas_guarda_as_duas(cache):
+    doc = DocDFe(7, "CHAVE1", "NFSE", b"<x/>")
+    cache.salvar_lote("11.223.344/0001-86", [doc], 7)
+    cache.salvar_lote("55.667.788/0001-86", [doc], 7)
+    assert len(cache.docs("11223344000186", "NFSE")) == 1
+    assert len(cache.docs("55667788000186", "NFSE")) == 1
+
+
+def test_banco_antigo_e_migrado_sem_perder_dados_e_com_copia(tmp_path):
+    import sqlite3
+    caminho = tmp_path / "cache.sqlite"
+    con = sqlite3.connect(caminho)
+    con.execute("CREATE TABLE empresas (cnpj TEXT PRIMARY KEY, razao TEXT, "
+                "ult_nsu INTEGER NOT NULL DEFAULT 0)")
+    con.execute("CREATE TABLE docs (chave TEXT NOT NULL, tipo TEXT NOT NULL, nsu INTEGER NOT NULL, "
+                "cnpj TEXT NOT NULL, xml BLOB NOT NULL, PRIMARY KEY (chave, tipo, nsu))")
+    con.execute("INSERT INTO empresas VALUES ('11223344000186', 'X', 7)")
+    con.execute("INSERT INTO docs VALUES ('CHAVE1', 'NFSE', 7, '11223344000186', ?)", (b"<x/>",))
+    con.commit()
+    con.close()
+    c = Cache(caminho)
+    assert [d.chave for d in c.docs("11223344000186", "NFSE")] == ["CHAVE1"]
+    assert c.ult_nsu("11223344000186") == 7 and c.razao("11223344000186") == "X"
+    c.salvar_lote("55667788000186", [DocDFe(7, "CHAVE1", "NFSE", b"<x/>")], 7)  # agora cabe
+    assert len(c.docs("55667788000186", "NFSE")) == 1
+    assert (tmp_path / "cache.sqlite.bak").exists()
+    (tmp_path / "cache.sqlite.bak").unlink()
+    Cache(caminho)  # abrir de novo não migra nem refaz a cópia
+    assert not (tmp_path / "cache.sqlite.bak").exists()

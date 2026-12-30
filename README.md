@@ -53,6 +53,10 @@ O PDF do DANFSe usa fontes do Windows (`C:\Windows\Fonts`), então o app é volt
 
 "Marcar todas" e "Desmarcar todas" agem sobre a lista. "Remover marcadas" apaga do cadastro, com confirmação, as empresas marcadas e o histórico baixado delas; os arquivos já salvos na pasta de saída ficam. Para apagar todas: "Marcar todas" e "Remover marcadas".
 
+### Cache e atualização do banco
+
+O histórico baixado fica em `dados\cache.sqlite`. Quando uma versão nova muda a estrutura do banco, o app migra sozinho na primeira abertura e guarda antes uma cópia em `dados\cache.sqlite.bak`. Para desfazer, feche o app e substitua o `cache.sqlite` pela cópia `.bak`.
+
 ## Gerar o .exe
 
 `gerar_exe.bat` (PyInstaller, arquivo único, cerca de 100 MB) gera `dist\ColetorNFSe.exe`. Compila num ambiente virtual `.venv` criado na primeira vez só com o `requirements.txt`, para não embutir pacotes alheios (ex.: PyTorch, que chegou a triplicar o tamanho). Para refazer o ambiente, apague a pasta `.venv`. Para voltar a uma versão anterior, use `git checkout <commit>` e gere de novo.

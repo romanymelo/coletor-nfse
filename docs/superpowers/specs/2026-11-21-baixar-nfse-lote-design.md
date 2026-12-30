@@ -98,3 +98,7 @@ Prestador = notas emitidas pela empresa; Tomador = notas recebidas.
 - Como usar o .pfx em memória com `requests` (ex.: `requests-pkcs12`); se exigir arquivo temporário, apagá-lo em `finally`.
 - Mapeamento exato dos tipos de evento de cancelamento/substituição no XML nacional.
 - `.gitignore` cobrindo `.env`, cache e saídas.
+
+## Atualização 2026-12-30: chave do cache
+
+- O NSU é sequencial por empresa (verificado nos dados reais: cada empresa começa em 1). A tabela `docs` passa a ter a chave `(cnpj, chave, tipo, nsu)`, para que a mesma nota entregue a duas empresas cadastradas nunca perca uma das cópias. Bancos antigos são migrados na abertura, com cópia `cache.sqlite.bak`.
