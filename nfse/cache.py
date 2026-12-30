@@ -1,4 +1,5 @@
 import re
+import shutil
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -23,6 +24,11 @@ def _cnpj_valido(c: str) -> bool:
     return True
 
 
+_CRIAR_DOCS = ("CREATE TABLE IF NOT EXISTS {} (chave TEXT NOT NULL, tipo TEXT NOT NULL, "
+               "nsu INTEGER NOT NULL, cnpj TEXT NOT NULL, xml BLOB NOT NULL, "
+               "PRIMARY KEY (cnpj, chave, tipo, nsu))")
+
+
 class Cache:
     def __init__(self, caminho: Path):
         self.caminho = Path(caminho)
@@ -30,9 +36,23 @@ class Cache:
         with self._tx() as con:
             con.execute("CREATE TABLE IF NOT EXISTS empresas ("
                         "cnpj TEXT PRIMARY KEY, razao TEXT, ult_nsu INTEGER NOT NULL DEFAULT 0)")
-            con.execute("CREATE TABLE IF NOT EXISTS docs ("
-                        "chave TEXT NOT NULL, tipo TEXT NOT NULL, nsu INTEGER NOT NULL, "
-                        "cnpj TEXT NOT NULL, xml BLOB NOT NULL, PRIMARY KEY (chave, tipo, nsu))")
+            con.execute(_CRIAR_DOCS.format("docs"))
+        self._migrar_docs()
+
+    def _migrar_docs(self):
+        """Bancos antigos tinham a chave (chave, tipo, nsu), sem o CNPJ: a mesma nota entregue a
+        duas empresas com o mesmo NSU perdia a segunda cópia. Recria a tabela com o CNPJ na chave,
+        guardando antes uma cópia do arquivo em cache.sqlite.bak."""
+        with self._tx() as con:
+            pk = {r[1] for r in con.execute("PRAGMA table_info(docs)") if r[5]}
+        if "cnpj" in pk:
+            return
+        shutil.copy2(self.caminho, self.caminho.with_name(self.caminho.name + ".bak"))
+        with self._tx() as con:
+            con.execute(_CRIAR_DOCS.format("docs_novo"))
+            con.execute("INSERT INTO docs_novo SELECT chave, tipo, nsu, cnpj, xml FROM docs")
+            con.execute("DROP TABLE docs")
+            con.execute("ALTER TABLE docs_novo RENAME TO docs")
 
     @contextmanager
     def _tx(self):
