@@ -22,7 +22,7 @@ def fmt_pct(v: Decimal | None) -> str:
 def fmt_doc(doc: str | None) -> str:
     if not doc:
         return "-"
-    if len(doc) == 14 and doc.isdigit():
+    if re.fullmatch(r"[0-9A-Z]{12}\d{2}", doc):  # CNPJ, numérico ou alfanumérico
         return f"{doc[:2]}.{doc[2:5]}.{doc[5:8]}/{doc[8:12]}-{doc[12:]}"
     if len(doc) == 11 and doc.isdigit():
         return f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"

@@ -25,6 +25,7 @@ Escritório contábil hoje baixa as NFS-e empresa por empresa num programa. Quer
 - Gravar a senha ou o certificado em disco (nem em config, nem em arquivo temporário que sobreviva à execução).
 - Uma empresa com erro derrubar o lote inteiro.
 - Relatório com totais que incluam notas canceladas ou substituídas.
+- Relatório que omita em silêncio notas ilegíveis: quando há XML que não pôde ser lido, a página de resumo traz o aviso em vermelho (atualização 2026-12-30).
 
 ## Restrições e fatos verificados (spike de 2026-11-21)
 

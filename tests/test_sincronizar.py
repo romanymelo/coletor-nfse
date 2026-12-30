@@ -84,6 +84,17 @@ def test_cnpj_normalizado(cache):
     assert cache.ult_nsu("99999999999999") == 0
 
 
+def test_cnpj_alfanumerico_da_rfb(cache):
+    # IN RFB 2.229/2024: 12.ABC.345/01DE-35 é o exemplo oficial; letras entram no módulo 11 (ASCII - 48)
+    cache.adicionar_empresa("12.abc.345/01de-35")
+    assert ("12ABC34501DE35", None) in cache.listar_empresas()
+    assert cache.ult_nsu("12.ABC.345/01DE-35") == 0
+    for errado in ("12ABC34501DE34", "12ABC34501DE3A", "12ABC34501DE3", "AAAAAAAAAAAA00"):
+        with pytest.raises(ValueError, match="CNPJ inválido"):
+            cache.adicionar_empresa(errado)
+
+
+
 def test_termina_sem_progresso(cache):
     class Repete:
         def baixar_lote(self, cnpj, ult_nsu):

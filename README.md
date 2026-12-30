@@ -20,12 +20,12 @@ Dados fictícios (empresas, CNPJs e notas sintéticos).
 
 ## O que faz
 
-- Cadastro de empresas por CNPJ (cole vários, um por linha), com validação do dígito verificador.
+- Cadastro de empresas por CNPJ (cole vários, um por linha), com validação do dígito verificador, inclusive o **CNPJ alfanumérico** (IN RFB 2.229/2024).
 - Seleção das empresas numa lista suspensa com busca, em ordem alfabética pela razão social.
 - Escolha do período por calendário de meses (de um mês a vários).
 - Baixa as notas via API do ADN (autenticação mTLS com certificado A1) e guarda o último NSU por empresa, então a segunda execução só busca o que é novo.
 - Baixa o DANFSe oficial em PDF; quando o serviço do governo está fora do ar, gera um DANFSe equivalente no layout do Portal Nacional a partir do XML (marcado como não oficial).
-- Gera o relatório mensal por empresa e papel (prestador/tomador), sem contar notas canceladas ou substituídas.
+- Gera o relatório mensal por empresa e papel (prestador/tomador), sem contar notas canceladas ou substituídas; se alguma nota não puder ser lida, o relatório avisa.
 - Uma empresa com erro não derruba o lote; o resultado mostra o que falhou e permite refazer só os PDFs pendentes.
 
 ## Contato

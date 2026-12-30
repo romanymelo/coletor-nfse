@@ -136,7 +136,7 @@ def exportar(cache, client, cnpj: str, meses: list[str], base: Path, xml: bool, 
                 nome = nome_pasta(f"{razao + ' - ' if razao else ''}{cnpj} - "
                                   f"{mes[5:]}.{mes[:4]} - RELATORIO {papel}")
                 gerar_relatorio(Path(base) / f"{nome}.pdf", razao or "", cnpj, papel, mes,
-                                [s for s, _ in itens], gerado_em)
+                                [s for s, _ in itens], gerado_em, ilegiveis)
                 continue
             dir_papel = pasta / mes / papel
             dir_papel.mkdir(parents=True, exist_ok=True)
@@ -174,5 +174,5 @@ def exportar(cache, client, cnpj: str, meses: list[str], base: Path, xml: bool, 
                         if not any(gerado.parent.iterdir()):
                             gerado.parent.rmdir()
             gerar_relatorio(dir_papel / f"RELATORIO {papel} {mes}.pdf", razao or "", cnpj,
-                            papel, mes, [s for s, _ in itens], gerado_em)
+                            papel, mes, [s for s, _ in itens], gerado_em, ilegiveis)
     return out
