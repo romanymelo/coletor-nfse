@@ -7,15 +7,16 @@ from nfse.adn import DocDFe
 
 
 def normalizar_cnpj(cnpj: str) -> str:
-    return re.sub(r"\D", "", cnpj)
+    """Tira a pontuação; o CNPJ pode ter letras (IN RFB 2.229/2024), então vai em maiúsculas."""
+    return re.sub(r"[^0-9A-Za-z]", "", cnpj).upper()
 
 
 def _cnpj_valido(c: str) -> bool:
-    if len(c) != 14 or c == c[0] * 14:
+    if not re.fullmatch(r"[0-9A-Z]{12}\d{2}", c) or c == c[0] * 14:
         return False
     for n in (12, 13):
         pesos = list(range(n - 7, 1, -1)) + list(range(9, 1, -1))
-        soma = sum(int(d) * p for d, p in zip(c[:n], pesos))
+        soma = sum((ord(d) - 48) * p for d, p in zip(c[:n], pesos))  # letra vale ASCII - 48
         dv = 0 if soma % 11 < 2 else 11 - soma % 11
         if int(c[n]) != dv:
             return False

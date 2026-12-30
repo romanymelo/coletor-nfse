@@ -1,4 +1,4 @@
-from nfse.formato import separar_cnpjs
+from nfse.formato import fmt_doc, separar_cnpjs
 
 
 def test_separa_cnpjs_colados_de_planilha_e_texto():
@@ -9,3 +9,10 @@ def test_separa_cnpjs_colados_de_planilha_e_texto():
 
 def test_separar_vazio():
     assert separar_cnpjs("  \n ") == []
+
+
+def test_fmt_doc_cnpj_numerico_alfanumerico_e_cpf():
+    assert fmt_doc("11222333000181") == "11.222.333/0001-81"
+    assert fmt_doc("12ABC34501DE35") == "12.ABC.345/01DE-35"
+    assert fmt_doc("52998224725") == "529.982.247-25"
+    assert fmt_doc("12ABC34501DE3") == "12ABC34501DE3"  # incompleto: devolve como veio
