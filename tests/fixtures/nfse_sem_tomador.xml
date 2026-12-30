@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.00">
+  <infNFSe Id="NFS00000000000000000000000000000000000000000000000000">
+    <xLocEmi>Maceió</xLocEmi>
+    <xLocPrestacao>Maceió</xLocPrestacao>
+    <nNFSe>1234</nNFSe>
+    <cLocIncid>2704302</cLocIncid>
+    <xLocIncid>Maceió</xLocIncid>
+    <xTribNac>Serviços médicos</xTribNac>
+    <emit>
+      <CNPJ>11222333000181</CNPJ>
+      <xNome>CLINICA EXEMPLO LTDA</xNome>
+      <fone>8200000000</fone>
+    </emit>
+    <valores>
+      <vBC>4435.20</vBC>
+      <pAliqAplic>3.00</pAliqAplic>
+      <vISSQN>133.06</vISSQN>
+      <vTotalRet>481.22</vTotalRet>
+      <vLiq>3953.98</vLiq>
+    </valores>
+    <IBSCBS>
+      <valores>
+        <uf><vIBSUF>1.72</vIBSUF></uf>
+        <cbs><vCBS>15.49</vCBS></cbs>
+      </valores>
+    </IBSCBS>
+    <DPS>
+      <infDPS>
+        <tpAmb>1</tpAmb>
+        <dhEmi>2026-10-06T10:15:00-03:00</dhEmi>
+        <serie>1</serie>
+        <nDPS>99</nDPS>
+        <dCompet>2026-10-06</dCompet>
+        <prest><CNPJ>11222333000181</CNPJ></prest>
+        <serv>
+          <locPrest><cLocPrestacao>2704302</cLocPrestacao></locPrest>
+          <cServ>
+            <cTribNac>040801</cTribNac>
+            <xDescServ>Consulta médica</xDescServ>
+            <cNBS>123019900</cNBS>
+          </cServ>
+        </serv>
+        <valores>
+          <vServPrest><vServ>4435.20</vServ></vServPrest>
+          <trib>
+            <tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun>
+            <tribFed>
+              <piscofins>
+                <CST>01</CST>
+                <vBCPisCofins>4435.20</vBCPisCofins>
+                <vPis>0.00</vPis>
+                <vCofins>0.00</vCofins>
+                <tpRetPisCofins>3</tpRetPisCofins>
+              </piscofins>
+              <vRetCP>221.76</vRetCP>
+              <vRetIRRF>53.22</vRetIRRF>
+              <vRetCSLL>206.24</vRetCSLL>
+            </tribFed>
+          </trib>
+        </valores>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo/></Signature>
+</NFSe>

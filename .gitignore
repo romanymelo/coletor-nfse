@@ -1,0 +1,13 @@
+.env
+dados/
+saida/
+__pycache__/
+*.pfx
+*.p12
+.pytest_cache/
+.superpowers/
+build/
+dist/
+*.spec
+.vscode/
+.venv/

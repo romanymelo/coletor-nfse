@@ -1,0 +1,90 @@
+import re
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+from nfse.adn import DocDFe
+
+
+def normalizar_cnpj(cnpj: str) -> str:
+    return re.sub(r"\D", "", cnpj)
+
+
+def _cnpj_valido(c: str) -> bool:
+    if len(c) != 14 or c == c[0] * 14:
+        return False
+    for n in (12, 13):
+        pesos = list(range(n - 7, 1, -1)) + list(range(9, 1, -1))
+        soma = sum(int(d) * p for d, p in zip(c[:n], pesos))
+        dv = 0 if soma % 11 < 2 else 11 - soma % 11
+        if int(c[n]) != dv:
+            return False
+    return True
+
+
+class Cache:
+    def __init__(self, caminho: Path):
+        self.caminho = Path(caminho)
+        self.caminho.parent.mkdir(parents=True, exist_ok=True)
+        with self._tx() as con:
+            con.execute("CREATE TABLE IF NOT EXISTS empresas ("
+                        "cnpj TEXT PRIMARY KEY, razao TEXT, ult_nsu INTEGER NOT NULL DEFAULT 0)")
+            con.execute("CREATE TABLE IF NOT EXISTS docs ("
+                        "chave TEXT NOT NULL, tipo TEXT NOT NULL, nsu INTEGER NOT NULL, "
+                        "cnpj TEXT NOT NULL, xml BLOB NOT NULL, PRIMARY KEY (chave, tipo, nsu))")
+
+    @contextmanager
+    def _tx(self):
+        with closing(sqlite3.connect(self.caminho)) as con:
+            with con:
+                yield con
+
+    def listar_empresas(self) -> list[tuple[str, str | None]]:
+        with self._tx() as con:
+            return [(c, r) for c, r in con.execute("SELECT cnpj, razao FROM empresas ORDER BY cnpj")]
+
+    def adicionar_empresa(self, cnpj: str):
+        cnpj = normalizar_cnpj(cnpj)
+        if not _cnpj_valido(cnpj):
+            raise ValueError("CNPJ inválido")
+        with self._tx() as con:
+            con.execute("INSERT OR IGNORE INTO empresas (cnpj) VALUES (?)", (cnpj,))
+
+    def remover_empresa(self, cnpj: str):
+        cnpj = normalizar_cnpj(cnpj)
+        with self._tx() as con:
+            con.execute("DELETE FROM docs WHERE cnpj = ?", (cnpj,))
+            con.execute("DELETE FROM empresas WHERE cnpj = ?", (cnpj,))
+
+    def ult_nsu(self, cnpj: str) -> int:
+        with self._tx() as con:
+            r = con.execute("SELECT ult_nsu FROM empresas WHERE cnpj = ?",
+                            (normalizar_cnpj(cnpj),)).fetchone()
+        return r[0] if r else 0
+
+    def definir_razao(self, cnpj: str, razao: str):
+        with self._tx() as con:
+            con.execute("UPDATE empresas SET razao = ? WHERE cnpj = ?",
+                        (razao, normalizar_cnpj(cnpj)))
+
+    def razao(self, cnpj: str) -> str | None:
+        with self._tx() as con:
+            r = con.execute("SELECT razao FROM empresas WHERE cnpj = ?",
+                            (normalizar_cnpj(cnpj),)).fetchone()
+        return r[0] if r else None
+
+    def salvar_lote(self, cnpj: str, docs: list[DocDFe], novo_ult_nsu: int):
+        cnpj = normalizar_cnpj(cnpj)
+        with self._tx() as con:
+            con.execute("INSERT OR IGNORE INTO empresas (cnpj) VALUES (?)", (cnpj,))
+            con.executemany(
+                "INSERT OR IGNORE INTO docs (chave, tipo, nsu, cnpj, xml) VALUES (?, ?, ?, ?, ?)",
+                [(d.chave, d.tipo, d.nsu, cnpj, d.xml) for d in docs])
+            con.execute("UPDATE empresas SET ult_nsu = ? WHERE cnpj = ?", (novo_ult_nsu, cnpj))
+
+    def docs(self, cnpj: str, tipo: str) -> list[DocDFe]:
+        with self._tx() as con:
+            rows = con.execute("SELECT nsu, chave, tipo, xml FROM docs "
+                               "WHERE cnpj = ? AND tipo = ? ORDER BY nsu",
+                               (normalizar_cnpj(cnpj), tipo)).fetchall()
+        return [DocDFe(nsu=n, chave=c, tipo=t, xml=bytes(x)) for n, c, t, x in rows]
