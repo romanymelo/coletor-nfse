@@ -259,3 +259,12 @@ def test_dedup_por_chave_mantem_maior_nsu(tmp_path):
                             DocDFe(5, "DUP", "NFSE", xml_nota("1", vServ="20.00"))], 5)
     r = notas_do_periodo(c, EMPRESA, ["2026-10"])["2026-10"]["PRESTADOR"]
     assert len(r) == 1 and r[0].nota.vServ == Decimal("20.00")
+
+
+def test_gravar_nao_deixa_arquivo_parcial(tmp_path):
+    from nfse.exportar import _gravar
+    destino = tmp_path / "nota.pdf"
+    _gravar(destino, b"%PDF-1")
+    assert destino.read_bytes() == b"%PDF-1" and not (tmp_path / "nota.pdf.tmp").exists()
+    _gravar(destino, b"%PDF-2")  # substitui o anterior
+    assert destino.read_bytes() == b"%PDF-2"
