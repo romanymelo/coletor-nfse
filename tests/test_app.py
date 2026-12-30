@@ -234,3 +234,10 @@ def test_botao_do_whatsapp_abre_o_link(tmp_path, monkeypatch):
     at.button(key="whatsapp").click().run()
     assert abertos == ["https://wa.me/5582998017293?text=Ol%C3%A1%21%20Vim%20pelo%20programa%20Coletor%20NFS-e."]
     assert not at.exception
+
+
+def test_pasta_relativa_e_recusada(tmp_path, monkeypatch):
+    monkeypatch.setenv("NFSE_DADOS", str(tmp_path / "dados"))
+    at = AppTest.from_file(str(APP), default_timeout=30).run()
+    at.text_input(key="pasta_base").set_value("saida").run()
+    assert any("caminho completo" in c.value for c in at.caption)

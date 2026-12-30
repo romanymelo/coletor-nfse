@@ -1,4 +1,5 @@
 """Seleção das notas por competência, resumo e exportação de XML/PDF/relatório."""
+import os
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -107,6 +108,13 @@ def nome_pasta(nome: str) -> str:
     return re.sub(r'[\\/:*?"<>|]', "_", nome).strip(" .")
 
 
+def _gravar(destino: Path, dados: bytes):
+    """Grava inteiro ou não grava: fechar o programa no meio não deixa PDF cortado."""
+    tmp = destino.with_name(destino.name + ".tmp")
+    tmp.write_bytes(dados)
+    os.replace(tmp, destino)
+
+
 def exportar(cache, client, cnpj: str, meses: list[str], base: Path, xml: bool, pdf: bool,
              papeis: set[str], so_relatorio: bool = False) -> dict:
     """so_relatorio=True: sem pastas, XML nem PDF — só os relatórios direto em `base`."""
@@ -150,7 +158,7 @@ def exportar(cache, client, cnpj: str, meses: list[str], base: Path, xml: bool, 
                             except ErroAdn:
                                 seguidas += 1
                         if oficial is not None:
-                            destino.write_bytes(oficial)
+                            _gravar(destino, oficial)
                         else:  # modo híbrido: oficial pendente, gera o não oficial
                             out["falhas_pdf"].append(s.nota.chave)
                             try:
@@ -159,7 +167,7 @@ def exportar(cache, client, cnpj: str, meses: list[str], base: Path, xml: bool, 
                                 pdf_local = None
                             if pdf_local is not None:
                                 gerado.parent.mkdir(exist_ok=True)
-                                gerado.write_bytes(pdf_local)
+                                _gravar(gerado, pdf_local)
                                 out["pdf_gerados"] += 1
                     if destino.exists() and gerado.exists():  # oficial chegou: some o gerado
                         gerado.unlink()
