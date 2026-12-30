@@ -46,6 +46,13 @@ st.html("""<style>
 .st-key-whatsapp button{color:#56627A;min-height:1.6rem;padding:.1rem .4rem}
 .st-key-whatsapp button p{font-size:12px}
 .st-key-whatsapp button:hover{color:#F2B544;background:transparent}
+.st-key-card_certificado{padding:.6rem 1.1rem .8rem}
+.st-key-card_certificado h3{font-size:1rem;font-weight:600;color:#8B96AB}
+.st-key-card_certificado [data-testid="stFileUploaderDropzone"]{min-height:0;padding:0 .6rem;
+  background:transparent;border:1px dashed #3A475C;align-items:center}
+.st-key-card_certificado [data-testid="stFileUploaderDropzoneInstructions"]{display:none}
+.st-key-card_certificado [data-testid="stFileUploaderDropzone"] button{border:0;background:transparent;color:#E7EBF3}
+.st-key-card_certificado [data-testid="stFileUploaderDropzone"]:hover{border-color:#F2B544}
 .st-key-baixar button{height:3.1rem;font-family:Bahnschrift,'Segoe UI',sans-serif;
   font-size:17px;color:#1A1406}
 .st-key-baixar button:disabled{background:#2E3A4F;color:#8B96AB;border-color:#2E3A4F}
@@ -200,7 +207,7 @@ cert = None
 cert_vencido = False
 with dir, st.container(border=True, gap="small", key="card_certificado"):
     st.subheader("Certificado Digital")
-    k1, k2 = st.columns(2, vertical_alignment="top")
+    k1, k2 = st.columns([3, 2], vertical_alignment="top")
     arq = k1.file_uploader("Arquivo .pfx ou .p12", type=["pfx", "p12"], disabled=ocupado)
     senha = k2.text_input("Senha", type="password", disabled=ocupado,
                           help="Usada só enquanto o programa está aberto. Nada é salvo.")
