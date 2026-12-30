@@ -56,3 +56,12 @@ def test_relatorio_vazio(tmp_path):
     t = _texto(destino)
     assert "Total" in t and "0,00" in t
     assert "Página 2 de 2" in t
+
+
+def test_relatorio_avisa_notas_ilegiveis(tmp_path):
+    destino = tmp_path / "r.pdf"
+    gerar_relatorio(destino, "EMPRESA X", EMPRESA, "PRESTADOR", "2026-10", [], GERADO, ilegiveis=2)
+    t = _texto(destino).replace("\n", " ")
+    assert "ATENÇÃO: 2 notas desta empresa não puderam ser lidas" in t
+    gerar_relatorio(destino, "EMPRESA X", EMPRESA, "PRESTADOR", "2026-10", [], GERADO)
+    assert "ATENÇÃO" not in _texto(destino)

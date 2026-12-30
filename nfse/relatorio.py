@@ -221,7 +221,7 @@ def _cabecalho(linha1, periodo, titulo, gerado_em):
 
 
 def gerar_relatorio(destino: Path, razao: str, cnpj: str, papel: str, competencia: str,
-                    notas: list[NotaSit], gerado_em: datetime) -> None:
+                    notas: list[NotaSit], gerado_em: datetime, ilegiveis: int = 0) -> None:
     titulo = "NFS-e EMITIDAS" if papel == "PRESTADOR" else "NFS-e RECEBIDAS"
     linha1 = f"{razao} — {fmt_doc(cnpj)}" if razao else fmt_doc(cnpj)
     mes = fmt_competencia(competencia)
@@ -238,5 +238,13 @@ def gerar_relatorio(destino: Path, razao: str, cnpj: str, papel: str, competenci
         PageTemplate("resumo", [frame()],
                      onPage=_cabecalho(linha1, periodo, f"RESUMO — {titulo}", gerado_em)),
     ])
+    aviso = []
+    if ilegiveis:  # nota que não foi lida não entra na tabela nem nos totais: o relatório avisa
+        s = "s" if ilegiveis > 1 else ""
+        aviso = [Paragraph(
+            f"<b>ATENÇÃO:</b> {ilegiveis} nota{s} desta empresa não {'puderam' if s else 'pôde'} ser "
+            f"lida{s} (XML inválido) e não consta{'m' if s else ''} nesta tabela nem nos totais.",
+            ParagraphStyle("aviso", parent=_EST["e"], fontSize=9, leading=11,
+                           textColor=colors.HexColor(VERMELHO), spaceAfter=8))]
     doc.build([_tabela_notas(notas, papel, res), NextPageTemplate("resumo"), PageBreak(),
-               _resumo(res)], canvasmaker=_Canvas)
+               *aviso, _resumo(res)], canvasmaker=_Canvas)
